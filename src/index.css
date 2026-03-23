@@ -1,0 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-cinzel: "Cinzel", serif;
+  --font-cormorant: "Cormorant Garamond", serif;
+  --font-montserrat: "Montserrat", sans-serif;
+
+  --color-carbon: #050505;
+  --color-crimson: #FF2D55;
+  --color-gold: #C5A059;
+  --color-deepblue: #0A1128;
+}
+
+body {
+  background-color: var(--color-carbon);
+  color: #ffffff;
+  font-family: var(--font-montserrat);
+  scroll-behavior: smooth;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-cinzel);
+}
+
+.module-title {
+  font-family: var(--font-cormorant);
+}

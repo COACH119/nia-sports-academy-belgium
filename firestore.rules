@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required, immutable) - The user's unique identifier
+    //   - name: string (required) - The user's full name
+    //   - email: string (required, immutable) - The user's email address
+    //   - role: string (required, immutable for non-admins) - 'player', 'coach', or 'admin'
+    //   - completedModules: list of numbers (required) - List of completed module IDs
+    //   - assessmentAnswers: map (optional) - Map of question ID to selected option index
+    //   - milestoneSubmitted: boolean (required) - Whether the milestone is submitted
+    //   - createdAt: timestamp (required, immutable) - When the profile was created
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+        (request.auth.token.email == "coachmajirani@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+    
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+    
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+    
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+    
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'name', 'email', 'role', 'completedModules', 'milestoneSubmitted', 'createdAt']) &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             isValidEmail(data.email) &&
+             data.role in ['player', 'coach', 'admin'] &&
+             data.completedModules is list && data.completedModules.size() <= 20 &&
+             (!('assessmentAnswers' in data) || data.assessmentAnswers is map) &&
+             data.milestoneSubmitted is bool &&
+             data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      
+      allow create: if isOwner(userId) && 
+                       isValidUser(request.resource.data) && 
+                       uidUnchanged() &&
+                       ((request.resource.data.role in ['player', 'coach']) || isAdmin());
+                       
+      allow update: if (isOwner(userId) && 
+                       isValidUser(request.resource.data) && 
+                       uidNotModified() &&
+                       areImmutableFieldsUnchanged(['uid', 'email', 'createdAt', 'role'])) || 
+                       (isAdmin() && isValidUser(request.resource.data));
+                       
+      allow delete: if isAdmin();
+    }
+  }
+}

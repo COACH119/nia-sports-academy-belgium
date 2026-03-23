@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores user progress and profile information for the academy.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The user's unique identifier."
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The user's email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["player", "coach", "admin"],
+          "description": "The user's role in the academy."
+        },
+        "completedModules": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "List of module IDs that the user has completed."
+        },
+        "assessmentAnswers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Map of question ID to the selected option index."
+        },
+        "milestoneSubmitted": {
+          "type": "boolean",
+          "description": "Whether the user has submitted the final milestone."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the profile was created."
+        }
+      },
+      "required": ["uid", "name", "email", "role", "completedModules", "milestoneSubmitted", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores individual user profiles and their course progress."
+    }
+  }
+}
